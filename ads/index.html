@@ -380,6 +380,14 @@ body{height:100vh;display:flex;flex-direction:column;overflow:hidden;background:
 .menu-foot{padding:16px;font-size:11px;color:#ccc}
 .menu-note{padding:8px 16px 10px 48px;font-size:11px;line-height:1.6;color:#999;border-bottom:1px solid #f3f3f3}
 .m-overlay{position:fixed;inset:0;background:rgba(0,0,0,.48);z-index:7000;display:flex;align-items:center;justify-content:center;padding:16px;box-sizing:border-box}
+/* 掲載申請は 1 ページで出す（12/8 眞野さん：ポップアップだと計測しにくい）。ポップアップ（.m-overlay 7000）より下、地図の上 */
+#reg-page{position:fixed;inset:0;z-index:6500;background:#f6f6f6;overflow-y:auto;-webkit-overflow-scrolling:touch}
+#reg-page .rp-bar{position:sticky;top:0;z-index:1;display:flex;align-items:center;gap:10px;background:#fff;border-bottom:3px solid var(--org);padding:10px 16px}
+#reg-page .rp-bar button{background:none;border:none;color:var(--org);font-size:13px;font-weight:700;cursor:pointer;padding:4px 0;white-space:nowrap}
+#reg-page .rp-bar span{font-size:14px;font-weight:700;color:#333}
+#reg-page .rp-in{max-width:640px;margin:16px auto 40px;background:#fff;border-radius:8px;padding:20px 18px;box-sizing:border-box}
+#reg-page .rp-in h3{margin-top:0}
+@media(max-width:699px){#reg-page .rp-in{margin:0 0 24px;border-radius:0}}
 .m-box{background:#fff;border-radius:8px;width:100%;max-width:420px;max-height:88vh;overflow-y:auto;padding:22px 20px;box-shadow:0 8px 32px rgba(0,0,0,.2);box-sizing:border-box}
 .m-box h3{font-size:15px;font-weight:900;color:#333;margin-bottom:14px;padding-bottom:10px;border-bottom:2px solid var(--org)}
 .m-close-row{display:flex;align-items:center;justify-content:flex-end;gap:8px;margin-top:16px;flex-wrap:wrap}
@@ -789,6 +797,7 @@ function ic(n,cls){return '<svg class="ic'+(cls?' '+cls:'')+'" viewBox="0 0 24 2
   <div class="menu-foot">広告ナビ © テンフィールズファクトリー</div>
 </div>
 
+<div id="reg-page" hidden></div>
 <div id="mc"></div>
 <div id="toast"></div>
 
@@ -2900,8 +2909,8 @@ function showRegister(){
   if(!loggedIn||!_knToken){ _regAfterLogin=true; toast('掲載の申請には会員ログイン（電話番号）が必要です'); showAuth(); return; }
   _reg={photos:[],lat:null,lng:null,map:null,marker:null,busy:false};
   const phone=_knProfile&&_knProfile.phone_number?knPhoneLabel(_knProfile.phone_number):'';
-  openModal(`<h3>${ic('send')} サイネージの掲載申請</h3>
-    <p style="font-size:12px;color:#666;line-height:1.7;margin-bottom:10px">お持ちのサイネージを広告ナビに載せたい方の申請フォームです。申請いただいた内容は、テンフィールズファクトリーから登録の電話番号（${_regEsc(phone)}）に<b>お電話で確認したうえで、地図に掲載します</b>。確認が取れない場合や、内容によっては掲載を見送ることがあります。<br>電車・バス・トラックの車内など、場所が動くサイネージは掲載できません。</p>
+  _openRegPage(`<h3>${ic('send')} サイネージの掲載申請</h3>
+    <p style="font-size:12px;color:#666;line-height:1.7;margin-bottom:10px">お持ちのサイネージを広告ナビに載せたい方の申請フォームです。<b>必須</b>の欄を入れて、いちばん下の「この内容で申請する」を押してください。</p>
     <div style="text-align:right;margin-bottom:8px"><button class="btn-m-close" onclick="showMyRequests()">これまでの申請を見る</button></div>
     <div class="two-col">
       <div class="fg"><label>お名前<span class="req">必須</span></label><input class="fi" id="reg-contact" maxlength="100" placeholder="山田 太郎"><div id="reg-contact-err" class="input-err"></div></div>
@@ -2939,10 +2948,34 @@ function showRegister(){
       <button class="btn-m-close" onclick="_regAddPlan()">＋ プランを追加</button></div>
     <div class="fg"><label>広告掲載についてのご案内（任意・1000 文字まで）</label><textarea class="fi" id="reg-adinfo" maxlength="1000" style="min-height:80px;resize:vertical" placeholder="例：1 枠 15 秒・1 時間に 4 回放映。動画はお持ち込み、または制作のご相談も可。&#10;地図の詳細画面の「広告掲載について」に載ります。書かなければ「お問い合わせください」とだけ出ます"></textarea><div id="reg-adinfo-err" class="input-err"></div></div>
     <div class="fg"><label>メモ（400 文字まで・地図には載りません）</label><textarea class="fi" id="reg-note" maxlength="400" style="min-height:60px;resize:vertical" placeholder="電話に出られる時間帯など"></textarea></div>
+    <div style="font-size:12px;color:#666;margin:14px 0 0;line-height:1.7;border-top:1px solid #eee;padding-top:12px"><b>申請の前にご確認ください</b><br>申請いただいた内容は、テンフィールズファクトリーから登録の電話番号（${_regEsc(phone)}）に<b>お電話で確認したうえで、地図に掲載します</b>。確認が取れない場合や、内容によっては掲載を見送ることがあります。<br>電車・バス・トラックの車内など、場所が動くサイネージは掲載できません。</div>
     <div style="font-size:12px;color:#666;margin:8px 0 0;line-height:1.7">掲載後の広告のお申し込み・お取引は、申請者さまと広告主さまとの間で直接行っていただきます。テンフィールズファクトリーは、そのお取引やトラブルには関与いたしません。</div>
     <div style="font-size:11px;color:#999;margin:8px 0 6px;line-height:1.7">送信いただいた内容は、<a href="./privacy.html" target="_blank" rel="noopener" style="color:var(--org)">プライバシーポリシー</a>に従って取り扱います。</div>
-    <button class="btn-org" id="reg-submit" onclick="submitRegister()">この内容で申請する</button>`,_regInitMap,false,true);
+    <button class="btn-org" id="reg-submit" onclick="submitRegister()">この内容で申請する</button>`);
   _regAddPlan();
+}
+// 申請ページを開く。URL は /?register=1（再読み込みしても申請ページから始まる）。計測は仮の URL /apply として送る（GA4 が入ったら効く）
+const _regPageTitle='サイネージの掲載申請｜広告ナビ';
+let _regPrevTitle='';
+function _knTrack(name,params){ try{ if(typeof gtag==='function') gtag('event',name,params||{}); }catch(e){} }
+function _openRegPage(html){
+  closeModal();
+  const el=$('reg-page');
+  el.innerHTML=`<div class="rp-bar"><button onclick="_closeRegPage()">◀ 地図にもどる</button><span>サイネージの掲載申請</span></div><div class="rp-in">${html}</div>`;
+  el.hidden=false; el.scrollTop=0;
+  if(document.title!==_regPageTitle){ _regPrevTitle=document.title; document.title=_regPageTitle; }
+  setTimeout(()=>{ // 「戻る」用に積まれた履歴（_navPush）の URL を申請ページのものにする
+    const q=new URLSearchParams(location.search); if(q.get('register')!=='1'){ q.set('register','1'); history.replaceState(history.state,'','/?'+q.toString()); }
+  },0);
+  _knTrack('page_view',{page_title:'サイネージの掲載申請',page_location:location.origin+'/apply'});
+  setTimeout(_regInitMap,60);
+}
+function _regPageOpen(){ const el=$('reg-page'); return !!el&&!el.hidden; }
+function _closeRegPage(){
+  const el=$('reg-page'); if(!el||el.hidden) return;
+  el.hidden=true; el.innerHTML=''; _reg=null;
+  if(_regPrevTitle) document.title=_regPrevTitle;
+  const q=new URLSearchParams(location.search); if(q.has('register')){ q.delete('register'); const s=q.toString(); history.replaceState(history.state,'','/'+(s?'?'+s:'')); }
 }
 async function _regInitMap(){
   const el=$('reg-map'); if(!el||!_reg) return;
@@ -3085,7 +3118,8 @@ async function submitRegister(){
   const btn=$('reg-submit'); _reg.busy=true; if(btn){btn.disabled=true;btn.textContent='送信中...';}
   try{
     await knApi('POST','/signage-requests/',body,_knToken);
-    _reg=null; closeModal();
+    _knTrack('signage_request_submit',{shape:shape||''});
+    _closeRegPage();
     openModal(`<h3>${ic('send')} 申請を受け付けました</h3><p style="font-size:13px;color:#555;line-height:1.8">ありがとうございます。内容を確認し、承認後に広告ナビの地図へ掲載します。確認のため、登録の電話番号にご連絡することがあります。<br>申請の状況は「これまでの申請を見る」から確認できます。</p>`);
   }catch(e){
     const d=e&&e.data, map_={contact_name:'reg-contact',name:'reg-name',addr:'reg-addr',email:'reg-email',lat:'reg-pos',lng:'reg-pos',ad_info:'reg-adinfo',size:'reg-size',type:'reg-type',note:'reg-note'};
@@ -3132,6 +3166,7 @@ const _navLayers=[
   {open:()=>$('photo-viewer').classList.contains('open'), close:()=>$('photo-viewer').classList.remove('open'), reopen:()=>$('photo-viewer').classList.add('open')},
   {open:()=>$('mc').innerHTML!=='', close:()=>{ if($('mc').querySelector('.btn-m-close')){ _navModalHtml=$('mc').innerHTML; closeModal(); return true; } _navPush(); return false; }, // 閉じるボタンの無い処理中のポップアップは閉じない
    reopen:()=>{ $('mc').innerHTML=_navModalHtml; _setHamburgerDisabled(true); }},
+  {open:()=>_regPageOpen(),                               close:()=>_closeRegPage(),   reopen:()=>_navOrig.showRegister()},
   {open:()=>fpOpen,                                       close:()=>closeFilter(),     reopen:()=>{ if(!fpOpen) _navOrig.toggleFilter(); }},
   {open:()=>mOpen,                                        close:()=>{toggleMenu();_menuRestoreList();}, reopen:()=>{ if(!mOpen) _navOrig.toggleMenu(); }},
   {open:()=>_histOpen,                                    close:()=>toggleHistPanel(), reopen:()=>{ if(!_histOpen) _navOrig.toggleHistPanel(); }},
@@ -3139,7 +3174,7 @@ const _navLayers=[
   {open:()=>$('list-panel').classList.contains('open'),   close:()=>closeList(),       reopen:()=>$('list-panel').classList.add('open')},
 ];
 function _navOpenStates(){ return _navLayers.map(l=>l.open()); }
-['openPV','openModal','toggleFilter','toggleMenu','toggleHistPanel','openDetail','showList'].forEach(name=>{
+['openPV','openModal','toggleFilter','toggleMenu','toggleHistPanel','openDetail','showList','showRegister'].forEach(name=>{
   const orig=window[name]; _navOrig[name]=orig;
   window[name]=function(){
     const before=_navOpenStates();
