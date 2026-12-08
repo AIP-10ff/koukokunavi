@@ -239,7 +239,6 @@ body{height:100vh;display:flex;flex-direction:column;overflow:hidden;background:
 .iq-list{flex:1;overflow-y:auto;padding:8px}
 .iq-item{background:#0f172a;border:1px solid #334155;border-radius:8px;padding:12px 14px;margin-bottom:6px;cursor:pointer;transition:border-color .15s}
 .iq-item:hover{border-color:var(--org)}
-.iq-item.unread{border-left:3px solid #3b82f6}
 .iq-item-top{display:flex;align-items:center;gap:8px;margin-bottom:6px}
 .iq-item-name{font-size:13px;font-weight:700;color:#e2e8f0;flex:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .iq-item-date{font-size:10px;color:#475569;flex-shrink:0}
@@ -247,10 +246,6 @@ body{height:100vh;display:flex;flex-direction:column;overflow:hidden;background:
 .iq-item-signage{font-size:11px;color:#94a3b8;flex:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .iq-item-bottom{display:flex;align-items:center;gap:6px}
 .iq-item-cat{font-size:10px;color:#64748b;flex:1}
-.iq-badge{display:inline-block;font-size:9px;font-weight:700;padding:2px 8px;border-radius:10px;flex-shrink:0}
-.iq-badge.new{background:#1e3a5f;color:#60a5fa}
-.iq-badge.read{background:#422006;color:#fbbf24}
-.iq-badge.replied{background:#052e16;color:#4ade80}
 .iq-mode-badge{font-size:9px;background:#334155;color:#94a3b8;border-radius:3px;padding:1px 6px;flex-shrink:0}
 .iq-detail-section{background:#0f172a;border:1px solid #334155;border-radius:8px;margin-bottom:10px;overflow:hidden}
 .iq-detail-head{background:#0f172a;padding:8px 12px;font-size:11px;font-weight:700;color:var(--org);text-transform:uppercase;letter-spacing:.5px;border-bottom:1px solid #334155}
@@ -259,11 +254,6 @@ body{height:100vh;display:flex;flex-direction:column;overflow:hidden;background:
 .iq-detail-row:last-child{border-bottom:none}
 .iq-detail-label{font-weight:600;color:#64748b;flex-shrink:0;min-width:100px}
 .iq-detail-val{flex:1;color:#e2e8f0;word-break:break-all}
-.iq-status-row{display:flex;gap:6px}
-.iq-status-btn{flex:1;padding:7px;border-radius:4px;border:1px solid #334155;font-size:11px;cursor:pointer;background:#0f172a;color:#64748b;font-weight:600;text-align:center;transition:all .15s}
-.iq-status-btn.on.blue{background:#1e3a5f;color:#60a5fa;border-color:#3b82f6}
-.iq-status-btn.on.yellow{background:#422006;color:#fbbf24;border-color:#f59e0b}
-.iq-status-btn.on.green{background:#052e16;color:#4ade80;border-color:#22c55e}
 .iq-memo-ta{width:100%;background:#0f172a;border:1px solid #334155;border-radius:4px;padding:8px 10px;font-size:12px;color:#e2e8f0;outline:none;font-family:inherit;resize:vertical;min-height:60px}
 .iq-memo-ta:focus{border-color:var(--org)}
 .iq-footer{padding:10px 16px;border-top:1px solid #334155;display:flex;gap:8px;background:#0f172a;flex-shrink:0}
@@ -329,7 +319,7 @@ body{height:100vh;display:flex;flex-direction:column;overflow:hidden;background:
   <button class="hdr-btn" onclick="confirmClearAll()" style="border-color:#ef4444;color:#ef4444">🗑 全削除</button>
   <button class="hdr-btn" id="srv-btn" onclick="openSrvModal()" style="border-color:#64748b;color:#cbd5e1" title="サーバーに接続すると、保存・削除が利用者の画面にも反映されます">☁ サーバー未接続</button>
   <button class="hdr-btn" id="req-btn" onclick="openReqModal()" title="社外からのサイネージ掲載申請（承認すると地図に載ります）">📮 掲載申請</button>
-  <button class="hdr-btn" id="inq-toggle-btn" onclick="toggleInqPanel()">📩 問い合わせ<span id="inq-hdr-badge" class="iq-count-badge" style="display:none">0</span></button>
+  <button class="hdr-btn" id="inq-toggle-btn" onclick="toggleInqPanel()">📩 問い合わせ</button>
   <span id="admin-name" style="margin-left:auto;color:#94a3b8;font-size:12px;white-space:nowrap">👤 <span id="admin-id-display"></span></span>
   <button class="hdr-btn" onclick="showChangePwModal()" style="flex-shrink:0">🔑 PW変更</button>
   <button class="hdr-btn" onclick="showLogoutModal()" style="border-color:#ef4444;color:#ef4444;flex-shrink:0">ログアウト</button>
@@ -342,7 +332,7 @@ body{height:100vh;display:flex;flex-direction:column;overflow:hidden;background:
   <div class="stat-item"><span class="stat-num" id="s-empty" style="color:#f59e0b">0</span><span class="stat-lbl">満枠</span></div>
   <div class="stat-item"><span class="stat-num" id="s-maint" style="color:#ef4444">0</span><span class="stat-lbl">メンテ中</span></div>
   <div class="stat-item"><span class="stat-num" id="s-fav" style="color:#e91e63">0</span><span class="stat-lbl">お気に入り登録数</span></div>
-  <div class="stat-item"><span class="stat-num" id="s-inq" style="color:#60a5fa">0</span><span class="stat-lbl">未読問い合わせ</span></div>
+  <div class="stat-item"><span class="stat-num" id="s-inq" style="color:#60a5fa">0</span><span class="stat-lbl">今月の問い合わせ</span></div>
 </div>
 
 <!-- BODY -->
@@ -524,10 +514,7 @@ body{height:100vh;display:flex;flex-direction:column;overflow:hidden;background:
     <button class="iq-close" onclick="toggleInqPanel()">✕</button>
   </div>
   <div class="iq-filter-row" id="iq-filter-row">
-    <button class="iq-filter-btn on" data-filter="all" onclick="setInqFilter('all',this)">全て</button>
-    <button class="iq-filter-btn" data-filter="new" onclick="setInqFilter('new',this)">🔵 新着</button>
-    <button class="iq-filter-btn" data-filter="read" onclick="setInqFilter('read',this)">🟡 確認中</button>
-    <button class="iq-filter-btn" data-filter="replied" onclick="setInqFilter('replied',this)">🟢 対応済み</button>
+    <span style="font-size:11px;color:#94a3b8;align-self:center">届いたお問い合わせの一覧です。その後の対応は KPI アプリで管理します</span>
     <button class="iq-filter-btn" onclick="exportInqCSV()" style="margin-left:auto;border-color:#475569">📥 CSV</button>
   </div>
   <div class="iq-list" id="iq-list"></div>
@@ -1664,10 +1651,9 @@ window.addEventListener('storage',function(e){
 
 // ===== お問い合わせ管理 =====
 var _inqPanelOpen=false;
-var _inqFilter='all';
 var _inqDetailId=null; // 詳細表示中のIDまたはnull
-var INQ_ST_LBL={new:'新着',read:'確認中',replied:'対応済み'};
-var INQ_ST_CLS={new:'new',read:'read',replied:'replied'};
+// 11/27 中井さん MTG B-2：お問い合わせのその後は KPI アプリで管理するため、ここでは「新着・確認中・対応済み」を持たない（二重管理になる）。
+// 届いた内容を見る・止まらず届いているかを確かめる画面にする
 
 // _getInqs / _fmtInqDate → shared-data.js の共通関数を使用
 function _saveInqs(arr){
@@ -1709,11 +1695,10 @@ function _loadSrvInqs(){
 
 function _updateInqCount(){
   var inqs=_getInqsView();
-  var newCount=inqs.filter(function(q){return q.status==='new';}).length;
-  var badge=document.getElementById('inq-hdr-badge');
+  var now=new Date();
+  var monthCount=inqs.filter(function(q){var d=new Date(q.ts);return d.getFullYear()===now.getFullYear()&&d.getMonth()===now.getMonth();}).length;
   var statEl=document.getElementById('s-inq');
-  if(badge){badge.textContent=newCount;badge.style.display=newCount>0?'inline-flex':'none';}
-  if(statEl) statEl.textContent=newCount;
+  if(statEl) statEl.textContent=monthCount;
 }
 
 function toggleInqPanel(){
@@ -1734,18 +1719,9 @@ function toggleInqPanel(){
   }
 }
 
-function setInqFilter(f,btnEl){
-  _inqFilter=f;
-  document.querySelectorAll('#iq-filter-row .iq-filter-btn[data-filter]').forEach(function(b){
-    b.classList.toggle('on',b.dataset.filter===f);
-  });
-  _inqDetailId=null;
-  renderInqList();
-}
-
 function renderInqList(){
   var inqs=_getInqsView();
-  var filtered=_inqFilter==='all'?inqs:inqs.filter(function(q){return q.status===_inqFilter;});
+  var filtered=inqs;
   var list=document.getElementById('iq-list');
   var footer=document.getElementById('iq-footer-count');
   var title=document.getElementById('iq-title');
@@ -1770,11 +1746,8 @@ function renderInqList(){
     return;
   }
   list.innerHTML=filtered.map(function(q){
-    var stLbl=INQ_ST_LBL[q.status]||'新着';
-    var stCls=INQ_ST_CLS[q.status]||'new';
     var modeLabel=q.mode==='ad'?'広告':'サイネージ';
-    var isUnread=q.status==='new'?' unread':'';
-    return '<div class="iq-item'+isUnread+'" onclick="openInqDetail('+q.id+')">' +
+    return '<div class="iq-item" onclick="openInqDetail('+q.id+')">' +
       '<div class="iq-item-top">' +
         '<span class="iq-item-name">'+q.name+' / '+q.company+'</span>' +
         '<span class="iq-item-date">'+_fmtInqDate(q.ts)+'</span>' +
@@ -1785,7 +1758,6 @@ function renderInqList(){
       '</div>' +
       '<div class="iq-item-bottom">' +
         '<span class="iq-item-cat">'+q.category+'</span>' +
-        '<span class="iq-badge '+stCls+'">'+stLbl+'</span>' +
       '</div>' +
     '</div>';
   }).join('');
@@ -1798,16 +1770,13 @@ function openInqDetail(id){
 }
 
 function _renderInqDetail(q, container){
-  var stLbl=INQ_ST_LBL[q.status]||'新着';
-  var stCls=INQ_ST_CLS[q.status]||'new';
   var modeLabel=q.mode==='ad'?'広告に関する':'サイネージに関する';
   var html='<div style="padding:12px">';
   // 戻るボタン
   html+='<button onclick="_inqDetailId=null;renderInqList()" style="background:none;border:none;color:var(--org);cursor:pointer;font-size:13px;font-weight:700;margin-bottom:12px;padding:0">◀ 一覧に戻る</button>';
-  // ステータスバッジと日時
+  // 届いた日時（届いているかの確認用）
   html+='<div style="display:flex;align-items:center;gap:8px;margin-bottom:14px">' +
-    '<span class="iq-badge '+stCls+'" style="font-size:11px;padding:3px 10px">'+stLbl+'</span>' +
-    '<span style="font-size:11px;color:#475569">'+_fmtInqDate(q.ts)+'</span>' +
+    '<span style="font-size:12px;color:#94a3b8">届いた日時：'+_fmtInqDate(q.ts)+'</span>' +
   '</div>';
   // 基本情報
   html+='<div class="iq-detail-section">' +
@@ -1831,17 +1800,6 @@ function _renderInqDetail(q, container){
       (q.budget?'<div class="iq-detail-row"><span class="iq-detail-label">希望予算</span><span class="iq-detail-val">'+q.budget+'</span></div>':'') +
       (q.message?'<div class="iq-detail-row"><span class="iq-detail-label">メッセージ</span><span class="iq-detail-val" style="white-space:pre-wrap">'+q.message+'</span></div>':'') +
     '</div></div>';
-  // ステータス変更
-  html+='<div class="iq-detail-section">' +
-    '<div class="iq-detail-head">ステータス変更</div>' +
-    '<div class="iq-detail-body">' +
-      '<div class="iq-status-row">';
-  ['new','read','replied'].forEach(function(st){
-    var isOn=q.status===st;
-    var color=st==='new'?'blue':st==='read'?'yellow':'green';
-    html+='<button class="iq-status-btn'+(isOn?' on '+color:'')+'" onclick="changeInqStatus('+q.id+',\''+st+'\')">'+INQ_ST_LBL[st]+'</button>';
-  });
-  html+='</div></div></div>';
   // 管理者メモ
   html+='<div class="iq-detail-section">' +
     '<div class="iq-detail-head">📝 管理者メモ</div>' +
@@ -1858,17 +1816,6 @@ function _renderInqDetail(q, container){
   html+='</div>';
   container.innerHTML=html;
   container.scrollTop=0;
-}
-
-function changeInqStatus(id,status){
-  var inqs=_getInqsView();
-  var found=false;
-  inqs.forEach(function(q){if(q.id===id){q.status=status;found=true;}});
-  if(!found)return;
-  _saveInqsView(inqs);
-  _updateInqCount();
-  renderInqList();
-  toast('ステータスを「'+INQ_ST_LBL[status]+'」に変更しました');
 }
 
 function saveInqMemo(id){
@@ -1906,14 +1853,13 @@ function confirmClearInquiries(){
 function exportInqCSV(){
   var inqs=_getInqsView();
   if(!inqs.length){toast('エクスポートするデータがありません');return;}
-  var headers=['ID','送信日時','種別','ステータス','名前','企業名','電話番号','メール','サイネージ','問い合わせ種別','希望掲載期間','希望掲載場所','希望予算','メッセージ','管理者メモ'];
+  var headers=['ID','送信日時','種別','名前','企業名','電話番号','メール','サイネージ','問い合わせ種別','希望掲載期間','希望掲載場所','希望予算','メッセージ','管理者メモ'];
   var rows=[headers.join(',')];
   inqs.forEach(function(q){
     var row=[
       q.id,
       _fmtInqDate(q.ts),
       q.mode==='ad'?'広告':'サイネージ',
-      INQ_ST_LBL[q.status]||'新着',
       '"'+(q.name||'').replace(/"/g,'""')+'"',
       '"'+(q.company||'').replace(/"/g,'""')+'"',
       q.tel||'',
