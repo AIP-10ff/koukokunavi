@@ -499,6 +499,8 @@ function ic(n,cls){return '<svg class="ic'+(cls?' '+cls:'')+'" viewBox="0 0 24 2
     </svg>
   </button>
   <div class="hdr-spacer"></div>
+  <!-- 掲載者の入口（12/8 眞野さん B 案）：PC はヘッダーに文字リンク、スマホ（699px 以下）は .btn-member と同じく隠してメニューから。説明ページ → 申請画面 -->
+  <a class="btn-member" id="hdr-keisai" href="./keisai.html" style="display:none">サイネージをお持ちの方へ</a>
   <button class="btn-member" onclick="showAuth('register')">会員登録はこちらから</button>
   <button id="hdr-auth-btn" class="btn-login-hdr" onclick="showAuth('login')">ログイン</button>
   <button id="hamburger" onclick="toggleMenu();_menuRestoreList()"><span></span><span></span><span></span></button>
@@ -775,12 +777,11 @@ function ic(n,cls){return '<svg class="ic'+(cls?' '+cls:'')+'" viewBox="0 0 24 2
 <div id="menu-drawer">
   <div class="menu-head"><span>メニュー</span></div>
   <div class="menu-row" onclick="gotoTop()"><span class="mi"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14.106 5.553a2 2 0 0 0 1.788 0l3.659-1.83A1 1 0 0 1 21 4.619v12.764a1 1 0 0 1-.553.894l-4.553 2.277a2 2 0 0 1-1.788 0l-4.212-2.106a2 2 0 0 0-1.788 0l-3.659 1.83A1 1 0 0 1 3 19.381V6.618a1 1 0 0 1 .553-.894l4.553-2.277a2 2 0 0 1 1.788 0z"/><path d="M15 5.764v15"/><path d="M9 3.236v15"/></svg></span>MAPトップ</div>
+  <div class="menu-row" id="menu-keisai" onclick="location.href='./keisai.html'" style="display:none"><span class="mi"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m3 11 18-5v12L3 14v-3z"/><path d="M11.6 16.8a3 3 0 1 1-5.8-1.6"/></svg></span>サイネージをお持ちの方へ（テスト）</div>
+  <div class="menu-note" id="menu-reg-note" style="display:none">※ 電車・バス・トラックの車内など、場所が動くサイネージは掲載できません</div>
   <div class="menu-row" onclick="showFavList()"><span class="mi"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19 14c1.49-1.46 3-3.21 3-5.5A5.5 5.5 0 0 0 16.5 3c-1.76 0-3 .5-4.5 2-1.5-1.5-2.74-2-4.5-2A5.5 5.5 0 0 0 2 8.5c0 2.3 1.5 4.05 3 5.5l7 7Z"/></svg></span>お気に入り登録一覧</div>
   <div class="menu-row" onclick="showInq()"><span class="mi"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect width="20" height="16" x="2" y="4" rx="2"/><path d="m22 7-8.97 5.7a1.94 1.94 0 0 1-2.06 0L2 7"/></svg></span>お問い合わせ</div>
   <div class="menu-row" onclick="showInqHistory()"><span class="mi"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect width="8" height="4" x="8" y="2" rx="1" ry="1"/><path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2"/><path d="M12 11h4"/><path d="M12 16h4"/><path d="M8 11h.01"/><path d="M8 16h.01"/></svg></span>お問い合わせ履歴</div>
-  <div class="menu-row" id="menu-keisai" onclick="location.href='./keisai.html'" style="display:none"><span class="mi"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m3 11 18-5v12L3 14v-3z"/><path d="M11.6 16.8a3 3 0 1 1-5.8-1.6"/></svg></span>サイネージをお持ちの方へ（テスト）</div>
-  <div class="menu-row" id="menu-register" onclick="showRegister()" style="display:none"><span class="mi"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14.536 21.686a.5.5 0 0 0 .937-.024l6.5-19a.496.496 0 0 0-.635-.635l-19 6.5a.5.5 0 0 0-.024.937l7.93 3.18a2 2 0 0 1 1.112 1.11z"/><path d="m21.854 2.147-10.94 10.939"/></svg></span>サイネージの掲載申請（テスト）</div>
-  <div class="menu-note" id="menu-reg-note" style="display:none">※ 電車・バス・トラックの車内など、場所が動くサイネージは掲載できません</div>
   <div class="menu-row" onclick="showAccSettings()"><span class="mi"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19 21v-2a4 4 0 0 0-4-4H9a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg></span>アカウント設定</div>
   <div class="menu-row" id="menu-appdl" onclick="showAppDl()" style="display:none"><span class="mi"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect width="14" height="20" x="5" y="2" rx="2" ry="2"/><path d="M12 18h.01"/></svg></span>スマホアプリ（QR コード）</div>
   <div class="menu-row" onclick="window.open('./terms.html','_blank','noopener')"><span class="mi"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7Z"/><path d="M14 2v4a2 2 0 0 0 2 2h4"/><path d="M10 9H8"/><path d="M16 13H8"/><path d="M16 17H8"/></svg></span>利用規約</div>
@@ -2846,7 +2847,7 @@ function _setHamburgerDisabled(disabled){
 // ===== サイネージの掲載申請（社外向け・11/19 AD MTG） =====
 // 会員（電話番号を SMS で確認済み）が申請 → 社内にメールで通知 → 管理画面で 10FF が承認すると地図に載る。
 // 連絡は電話が基本（メールは任意）。サーバーは SIGNAGE_REQUESTS=1 の環境（今は app2 だけ）でしか受け付けない。
-// 入口はメニュー（app2・手元だけ表示）と /?register=1。公開の入口を広げるのは市川さんの許可が出てから
+// 入口は説明ページ keisai.html（ヘッダー・メニューから。app2・手元だけ表示）→ /?register=1。公開の入口を広げるのは市川さんの許可が出てから
 const REG_PHOTO_MAX=5;
 let _reg=null;            // 入力中の申請 {photos:[{key,url,name}], lat, lng, map, marker, busy}
 let _regAfterLogin=false; // ログインが済んだら申請画面を開き直す
@@ -3169,7 +3170,7 @@ window.addEventListener('beforeinstallprompt',e=>e.preventDefault());
 // スマホアプリの行は、ストア URL が入るか、検証環境・ローカルのときだけ出す
 if(_appDlReady()||/^(app2\.|localhost$|127\.)/.test(location.hostname)){const r=document.getElementById('menu-appdl');if(r)r.style.display='';}
 // 掲載申請（11/19 AD MTG）はテスト中のため、入口は app2・手元だけ。/?register=1 で開いたときも申請画面から始める
-if(/^(app2\.|localhost$|127\.)/.test(location.hostname)){['menu-register','menu-keisai','menu-reg-note'].forEach(id=>{const r=document.getElementById(id);if(r)r.style.display='';});}
+if(/^(app2\.|localhost$|127\.)/.test(location.hostname)){['hdr-keisai','menu-keisai','menu-reg-note'].forEach(id=>{const r=document.getElementById(id);if(r)r.style.display='';});}
 if(new URLSearchParams(location.search).get('register')==='1') setTimeout(showRegister,600);
 if('serviceWorker' in navigator && location.protocol==='https:'){
   window.addEventListener('load',()=>{navigator.serviceWorker.register('/sw.js').catch(()=>{});});
