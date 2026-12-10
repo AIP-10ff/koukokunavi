@@ -1477,6 +1477,21 @@ function renderFacilities(elements){
 }
 
 let _locMarker=null;
+// 分かっている現在地（位置情報を許可して取れたときだけ入る）。絞り込みの結果を近い順に並べるのに使う（12/10 眞野さん・アプリ ph3-filter-nearest と同じ）
+let _myPos=null;
+function _setMyPos(p){ if(p&&p.coords) _myPos={lat:p.coords.latitude,lng:p.coords.longitude}; }
+// 2 点間の距離（km）。ハバーサインの式
+function _distKm(a,b){
+  const R=6371,rad=Math.PI/180,dLat=(b.lat-a.lat)*rad,dLng=(b.lng-a.lng)*rad;
+  const h=Math.sin(dLat/2)**2+Math.cos(a.lat*rad)*Math.cos(b.lat*rad)*Math.sin(dLng/2)**2;
+  return 2*R*Math.asin(Math.min(1,Math.sqrt(h)));
+}
+// 現在地が分かれば近い順に並べた写しを返す（距離が同じなら元の順）。分からなければ null
+function _sortNearest(items){
+  if(!_myPos)return null;
+  return items.map((s,i)=>({s,i,d:(typeof s.lat==='number'&&typeof s.lng==='number')?_distKm(_myPos,s):Infinity}))
+    .sort((a,b)=>a.d-b.d||a.i-b.i).map(x=>x.s);
+}
 
 function addLocateControl(){
   let btn=document.getElementById('btn-locate');
@@ -1490,6 +1505,7 @@ function addLocateControl(){
     if(!navigator.geolocation){btn.classList.remove('locating');btn.innerHTML=ic('locate-fixed');toast("現在地を取得できませんでした");return;}
     navigator.geolocation.getCurrentPosition(
       function(p){
+        _setMyPos(p);
         const pos={lat:p.coords.latitude,lng:p.coords.longitude};
         _setView(pos.lat,pos.lng,16);
         if(_locMarker)_locMarker.map=null;
@@ -1759,14 +1775,14 @@ window.onload=()=>{
   var _geoOpts={timeout:8000,maximumAge:300000};
   var _geoFallback=function(){initMap(35.6762,139.6503);};
   if(locPerm==='allow'){
-    if(navigator.geolocation){navigator.geolocation.getCurrentPosition(p=>initMap(p.coords.latitude,p.coords.longitude),_geoFallback,_geoOpts);}
+    if(navigator.geolocation){navigator.geolocation.getCurrentPosition(p=>{_setMyPos(p);initMap(p.coords.latitude,p.coords.longitude);},_geoFallback,_geoOpts);}
     else _geoFallback();
   }else if(locPerm==='deny'){
     _geoFallback();
   }else{
     if(navigator.geolocation){
       navigator.geolocation.getCurrentPosition(
-        p=>{_setCookie('kn_loc_perm','allow',365);initMap(p.coords.latitude,p.coords.longitude);},
+        p=>{_setCookie('kn_loc_perm','allow',365);_setMyPos(p);initMap(p.coords.latitude,p.coords.longitude);},
         function(){_setCookie('kn_loc_perm','deny',365);_geoFallback();},
         _geoOpts
       );
@@ -2406,7 +2422,9 @@ function applyFilter(){
   closeFilter();
   if(active.length)saveFilterHistory(active);
   putMarkers(res);
-  showList(res,"フィルタリング結果");
+  // 現在地が分かれば近い順に並べる。分からないときは今までどおりの順で、許可のダイアログは出さない（12/10 眞野さん・Mac Q27）
+  const near=_sortNearest(res);
+  showList(near||res,"フィルタリング結果",near?'現在地から近い順':'');
   if(active.length)toast(res.length?res.length+'件ヒット！':'条件に合うサイネージがありませんでした');
 }
 // ===== リストパネル =====
@@ -2414,9 +2432,9 @@ function applyFilter(){
 //   各アイテムのサムネイル画像は photoCache から取得し、なければ絵文字（s.e）を表示。
 //   アイテムをタップすると openDetail(id) で詳細パネルを開く。
 // closeList() : リストパネルを閉じるだけのシンプルな関数。
-function showList(items,label){
+function showList(items,label,note){
   _listHidden=false;_updListBack();_clearAreaPoly(); // 囲んだ範囲は「囲んで探す」の一覧のときだけ残す
-  $('lp-count').textContent=label+'  '+items.length+'件';
+  $('lp-count').textContent=label+'  '+items.length+'件'+(note?'・'+note:'');
   $('lp-items').innerHTML=items.map(s=>{
     const mp=(s.photos||[]).find(p=>p.isMain)||(s.photos||[])[0];
     const mpUrl=mp?photoCache[mp.id]||'':'';
