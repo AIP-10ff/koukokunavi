@@ -1785,7 +1785,7 @@ function _renderInqDetail(q, container){
       '<div class="iq-detail-row"><span class="iq-detail-label">お名前</span><span class="iq-detail-val">'+q.name+'</span></div>' +
       '<div class="iq-detail-row"><span class="iq-detail-label">企業名</span><span class="iq-detail-val">'+q.company+'</span></div>' +
       '<div class="iq-detail-row"><span class="iq-detail-label">電話番号</span><span class="iq-detail-val"><a href="tel:'+q.tel+'" style="color:var(--org)">'+q.tel+'</a></span></div>' +
-      '<div class="iq-detail-row"><span class="iq-detail-label">メール</span><span class="iq-detail-val"><a href="mailto:'+q.email+'" style="color:var(--org)">'+q.email+'</a></span></div>' +
+      (q.email?'<div class="iq-detail-row"><span class="iq-detail-label">メール</span><span class="iq-detail-val"><a href="mailto:'+q.email+'" style="color:var(--org)">'+q.email+'</a></span></div>':'') +  // 12/10〜 メールは任意
       (q.userEmail?'<div class="iq-detail-row"><span class="iq-detail-label">ログインID</span><span class="iq-detail-val">'+q.userEmail+'</span></div>':'') +
     '</div></div>';
   // 問い合わせ内容

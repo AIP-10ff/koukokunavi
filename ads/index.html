@@ -2629,24 +2629,20 @@ function showInq(){
       <div id="inq-signage-info" style="font-size:11px;color:#888;margin-top:4px"></div>
     </div>
     <div class="two-col">
-      <div class="fg"><label>名前<span class="req">必須</span></label><input class="fi" id="inq-name" placeholder="山田 太郎" oninput="_setFieldErr('inq-name',false)"><div id="inq-name-err" class="input-err"></div></div>
+      <div class="fg"><label>お名前<span class="req">必須</span></label><input class="fi" id="inq-name" placeholder="山田 太郎" oninput="_setFieldErr('inq-name',false)"><div id="inq-name-err" class="input-err"></div></div>
       <div class="fg"><label>電話番号<span class="req">必須</span></label><input class="fi" id="inq-tel" type="tel" placeholder="090-0000-0000" oninput="_setFieldErr('inq-tel',false)"><div id="inq-tel-err" class="input-err"></div></div>
     </div>
-    <div class="fg"><label>企業名<span class="req">必須</span></label><input class="fi" id="inq-company" oninput="_setFieldErr('inq-company',false)"><div id="inq-company-err" class="input-err"></div></div>
-    <div class="fg"><label>メールアドレス<span class="req">必須</span></label><input class="fi" id="inq-email" type="email" oninput="_setFieldErr('inq-email',false)"><div id="inq-email-err" class="input-err"></div></div>
-    <div class="two-col">
-      <div class="fg"><label>希望掲載期間</label><input class="fi" id="inq-period" placeholder="例：2026年4月〜"></div>
-      <div class="fg"><label>希望掲載場所</label><input class="fi" id="inq-location" placeholder="例：名古屋市内"></div>
-    </div>
-    <div class="fg"><label>希望予算</label><input class="fi" id="inq-budget" placeholder="例：月額10万円程度"></div>
-    <div class="fg"><label>お問い合わせ種別<span class="req">必須</span></label>
+    <!-- 12/10 眞野さん（11/13 市川さん D-1「お問い合わせを簡単に」）：必須はお名前・会社名・店舗名・電話番号・掲載希望の 4 つ。
+         メール・希望期間・希望場所・希望予算はなくし、伝えたいことは任意の「ご要望」1 つにまとめる。どのサイネージかは上の選択（ピンから開けば自動） -->
+    <div class="fg"><label>会社名・店舗名<span class="req">必須</span></label><input class="fi" id="inq-company" oninput="_setFieldErr('inq-company',false)"><div id="inq-company-err" class="input-err"></div></div>
+    <div class="fg"><label id="inq-sel-lbl">掲載希望<span class="req">必須</span></label>
       <select class="fi" id="inq-sel">
         <option>空き情報を知りたい</option><option>掲載期間を相談したい</option>
         <option>料金設定を知りたい</option><option>その他</option>
       </select>
     </div>
-    <div class="fg"><label>その他記入（400文字まで）</label>
-      <textarea class="fi" id="inq-msg" maxlength="400" style="min-height:70px;resize:vertical"></textarea>
+    <div class="fg"><label>ご要望（任意・400文字まで）</label>
+      <textarea class="fi" id="inq-msg" maxlength="400" placeholder="例：2027年4月から3か月、月額10万円くらいで考えています" style="min-height:70px;resize:vertical"></textarea>
     </div>
     <input id="inq-hp" type="text" name="website" autocomplete="off" tabindex="-1" style="position:absolute;left:-9999px;width:1px;height:1px;overflow:hidden" aria-hidden="true">
     <div style="font-size:11px;color:#999;margin:8px 0 6px;line-height:1.7">送信いただいた内容は、<a href="./privacy.html" target="_blank" rel="noopener" style="color:var(--org)">プライバシーポリシー</a>に従って取り扱います。</div>
@@ -2672,6 +2668,7 @@ function _onInqSignageChange(){
 function setInqMode(m){
   inqMode=m;const s=$('ib-s'),a=$('ib-a'),sel=$('inq-sel');if(!s||!a||!sel)return;
   s.classList.toggle('on',m==='signage');a.classList.toggle('on',m==='ad');
+  const lbl=$('inq-sel-lbl');if(lbl)lbl.innerHTML=(m==='ad'?'ご相談の内容':'掲載希望')+'<span class="req">必須</span>';
   if(m==='ad')sel.innerHTML=['掲載できない広告内容・審査基準','広告素材の仕様・フォーマット','キャンセル・変更・トラブル対応','支払い方法・請求について','掲載までの流れ・スケジュール','その他'].map(o=>`<option>${o}</option>`).join('');
   else sel.innerHTML=['空き情報を知りたい','掲載期間を相談したい','料金設定を知りたい','その他'].map(o=>`<option>${o}</option>`).join('');
 }
@@ -2689,19 +2686,15 @@ function _buildInqMailBody(inqData){
     '受付日時: '+_fmtInqDate(inqData.ts),
     '種別: '+modeLabel,
     'サイネージ: '+(inqData.signageName||'（指定なし）'),
-    'お問い合わせ種別: '+(inqData.category||'未選択'),
+    '掲載希望: '+(inqData.category||'未選択'),
     '',
     'お名前: '+inqData.name,
-    '企業名: '+inqData.company,
-    '電話番号: '+inqData.tel,
-    'メールアドレス: '+inqData.email
+    '会社名・店舗名: '+inqData.company,
+    '電話番号: '+inqData.tel
   ];
-  if(inqData.period) lines.push('希望掲載期間: '+inqData.period);
-  if(inqData.location) lines.push('希望掲載場所: '+inqData.location);
-  if(inqData.budget) lines.push('希望予算: '+inqData.budget);
   if(inqData.userEmail) lines.push('ログインユーザー: '+inqData.userEmail);
   lines.push('');
-  lines.push('お問い合わせ内容:');
+  lines.push('ご要望:');
   lines.push(inqData.message||'（なし）');
   return lines.join('\n');
 }
@@ -2719,16 +2712,13 @@ async function submitInq(){
   const name=($('inq-name')?.value||'').trim();
   const tel=($('inq-tel')?.value||'').trim();
   const company=($('inq-company')?.value||'').trim();
-  const email=($('inq-email')?.value||'').trim();
   const telClean=tel.replace(/[\s\-\(\)]/g,'');
   // 各フィールドを個別にチェックして赤表示
   let hasErr=false;
-  if(!name){_setFieldErr('inq-name',true,'名前を入力してください');hasErr=true;}
+  if(!name){_setFieldErr('inq-name',true,'お名前を入力してください');hasErr=true;}
   if(!tel){_setFieldErr('inq-tel',true,'電話番号を入力してください');hasErr=true;}
   else if(!/^\d{10,11}$/.test(telClean)){_setFieldErr('inq-tel',true,'正しい電話番号を入力してください（例：090-0000-0000）');hasErr=true;}
-  if(!company){_setFieldErr('inq-company',true,'企業名を入力してください');hasErr=true;}
-  if(!email){_setFieldErr('inq-email',true,'メールアドレスを入力してください');hasErr=true;}
-  else if(!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(email)){_setFieldErr('inq-email',true,'正しいメールアドレスを入力してください');hasErr=true;}
+  if(!company){_setFieldErr('inq-company',true,'会社名・店舗名を入力してください');hasErr=true;}
   if(hasErr)return;
   const btn=$('inq-submit-btn');
   if(btn&&btn.disabled)return;
@@ -2741,10 +2731,6 @@ async function submitInq(){
     name:name,
     tel:tel,
     company:company,
-    email:email,
-    period:($('inq-period')?.value||'').trim(),
-    location:($('inq-location')?.value||'').trim(),
-    budget:($('inq-budget')?.value||'').trim(),
     category:($('inq-sel')?.value||''),
     message:($('inq-msg')?.value||'').trim(),
     signageId:(function(){const v=$('inq-signage');if(v&&v.value){const s=find(parseInt(v.value));return s?s.id:null;}return cur?cur.id:null;})(),
@@ -2835,14 +2821,14 @@ function showInqDetailUser(idx){
       <div class="inq-detail-row"><span class="inq-detail-label">種別</span><span class="inq-detail-val">${modeLabel}</span></div>
       <div class="inq-detail-row"><span class="inq-detail-label">サイネージ</span><span class="inq-detail-val">${q.signageName||'（指定なし）'}</span></div>
       <div class="inq-detail-row"><span class="inq-detail-label">お名前</span><span class="inq-detail-val">${q.name}</span></div>
-      <div class="inq-detail-row"><span class="inq-detail-label">企業名</span><span class="inq-detail-val">${q.company}</span></div>
+      <div class="inq-detail-row"><span class="inq-detail-label">会社名・店舗名</span><span class="inq-detail-val">${q.company}</span></div>
       <div class="inq-detail-row"><span class="inq-detail-label">電話番号</span><span class="inq-detail-val">${q.tel}</span></div>
-      <div class="inq-detail-row"><span class="inq-detail-label">メール</span><span class="inq-detail-val">${q.email}</span></div>
-      <div class="inq-detail-row"><span class="inq-detail-label">問い合わせ種別</span><span class="inq-detail-val">${q.category||'—'}</span></div>
+      ${q.email?`<div class="inq-detail-row"><span class="inq-detail-label">メール</span><span class="inq-detail-val">${q.email}</span></div>`:''}
+      <div class="inq-detail-row"><span class="inq-detail-label">掲載希望</span><span class="inq-detail-val">${q.category||'—'}</span></div>
       ${q.period?`<div class="inq-detail-row"><span class="inq-detail-label">希望掲載期間</span><span class="inq-detail-val">${q.period}</span></div>`:''}
       ${q.location?`<div class="inq-detail-row"><span class="inq-detail-label">希望掲載場所</span><span class="inq-detail-val">${q.location}</span></div>`:''}
       ${q.budget?`<div class="inq-detail-row"><span class="inq-detail-label">希望予算</span><span class="inq-detail-val">${q.budget}</span></div>`:''}
-      ${q.message?`<div class="inq-detail-row"><span class="inq-detail-label">メッセージ</span><span class="inq-detail-val">${q.message}</span></div>`:''}
+      ${q.message?`<div class="inq-detail-row"><span class="inq-detail-label">ご要望</span><span class="inq-detail-val">${q.message}</span></div>`:''}
     </div>
     <div class="m-close-row" style="display:flex;gap:8px">
       <button class="btn-m-close" onclick="closeModal();showInqHistory()">← 一覧に戻る</button>
