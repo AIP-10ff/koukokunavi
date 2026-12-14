@@ -1964,7 +1964,7 @@ async function _svUrl(s){
   try{
     const [{StreetViewService},{spherical}]=await Promise.all([google.maps.importLibrary('streetView'),google.maps.importLibrary('geometry')]);
     const target={lat:+s.lat,lng:+s.lng};
-    const {data}=await new StreetViewService().getPanorama({location:target,radius:50,preference:'nearest',sources:['google']});
+    const {data}=await new StreetViewService().getPanorama({location:target,radius:50,preference:'nearest',sources:['google','outdoor']}); // Google 公式の外の写真だけ（建物の中の写真を出さない・12/14）
     const pos=data.location.latLng;
     const heading=Math.round((spherical.computeHeading(pos,target)+360)%360);
     return 'https://www.google.com/maps/@?api=1&map_action=pano&pano='+encodeURIComponent(data.location.pano)
