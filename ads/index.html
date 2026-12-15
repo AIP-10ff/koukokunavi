@@ -1959,8 +1959,15 @@ function _svViewUrl(v){
     +'&viewpoint='+v.lat+','+v.lng+'&heading='+v.heading+'&pitch='+v.pitch+'&fov='+v.fov;
 }
 function _svFallbackUrl(s){ return 'https://www.google.com/maps?layer=c&cbll='+s.lat+','+s.lng; }
+// サーバーが調べて保存した撮影地点と向き（12/15 W共有 Q31）。アプリも同じ値で開くので、スマホと Web で同じ写真・同じ向きになる
+function _svSavedUrl(s){
+  return 'https://www.google.com/maps/@?api=1&map_action=pano&pano='+encodeURIComponent(s.sv_pano)
+    +'&viewpoint='+s.sv_lat+','+s.sv_lng+'&heading='+Math.round(s.sv_heading)+'&pitch=5&fov=80';
+}
 async function _svUrl(s){
   if(SV_VIEWS[s.id])return _svViewUrl(SV_VIEWS[s.id]);
+  if(s.sv_pano&&s.sv_lat!=null&&s.sv_lng!=null&&s.sv_heading!=null)return _svSavedUrl(s);
+  // 保存した値がない（サーバーで見つからなかった・まだ調べていない）ときだけ、今までどおりその場で探す
   try{
     const [{StreetViewService},{spherical}]=await Promise.all([google.maps.importLibrary('streetView'),google.maps.importLibrary('geometry')]);
     const target={lat:+s.lat,lng:+s.lng};
