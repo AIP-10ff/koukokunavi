@@ -320,6 +320,7 @@ body{height:100vh;display:flex;flex-direction:column;overflow:hidden;background:
   <button class="hdr-btn" id="srv-btn" onclick="openSrvModal()" style="border-color:#64748b;color:#cbd5e1" title="サーバーに接続すると、保存・削除が利用者の画面にも反映されます">☁ サーバー未接続</button>
   <button class="hdr-btn" id="req-btn" onclick="openReqModal()" title="社外からのサイネージ掲載申請（承認すると地図に載ります）">📮 掲載申請</button>
   <button class="hdr-btn" id="inq-toggle-btn" onclick="toggleInqPanel()">📩 問い合わせ</button>
+  <button class="hdr-btn" id="stat-btn" onclick="openStatModal()" title="サイネージごとの見られた回数・お気に入り・お問い合わせの数">📈 回数</button>
   <span id="admin-name" style="margin-left:auto;color:#94a3b8;font-size:12px;white-space:nowrap">👤 <span id="admin-id-display"></span></span>
   <button class="hdr-btn" onclick="showChangePwModal()" style="flex-shrink:0">🔑 PW変更</button>
   <button class="hdr-btn" onclick="showLogoutModal()" style="border-color:#ef4444;color:#ef4444;flex-shrink:0">ログアウト</button>
@@ -524,6 +525,21 @@ body{height:100vh;display:flex;flex-direction:column;overflow:hidden;background:
   </div>
 </div>
 <!-- 掲載申請（社外から・11/19 AD MTG） -->
+<div id="stat-modal" style="display:none" class="m-overlay" onclick="closeStatModal()">
+  <div class="m-box" style="max-width:880px;width:96vw" onclick="event.stopPropagation()">
+    <h3>📈 サイネージごとの回数</h3>
+    <p style="font-size:12px;color:#94a3b8;margin:0 0 10px;line-height:1.7">見られた回数＝利用者が詳細を開いた回数（同じ端末の 30 分以内の開き直しと、検索エンジンの巡回は数えません）。お気に入りの「今」は期間に関係なく今の登録数、「追加・解除」は期間中の回数です（12/18 から記録）。</p>
+    <div style="display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin-bottom:8px;font-size:12px;color:#cbd5e1">
+      期間 <input type="date" class="fi" id="stat-from" style="width:auto"> 〜 <input type="date" class="fi" id="stat-to" style="width:auto">
+      <button class="hdr-btn" onclick="loadStats()">表示</button>
+      <input class="fi" id="stat-q" placeholder="名前・エリアで絞り込み" oninput="renderStats()" style="flex:1;min-width:140px">
+      <button class="hdr-btn" onclick="exportStatCSV()">⬇ CSV</button>
+    </div>
+    <div id="stat-sum" style="font-size:12px;color:#cbd5e1;margin-bottom:8px"></div>
+    <div id="stat-body" style="font-size:12px;color:#cbd5e1;max-height:60vh;overflow:auto">読み込み中…</div>
+    <div style="text-align:right;margin-top:12px"><button class="hdr-btn" onclick="closeStatModal()">閉じる</button></div>
+  </div>
+</div>
 <div id="req-modal" style="display:none" class="m-overlay" onclick="closeReqModal()">
   <div class="m-box" style="max-width:640px" onclick="event.stopPropagation()">
     <h3>📮 掲載申請</h3>
@@ -2236,6 +2252,76 @@ var _srvLoadFailed=false;
 function _srvBlocked(){
   if(_srvToken()&&_srvLoadFailed){ toast('⚠ サーバーの一覧を読み込めていないため保存できません。ページを再読み込みしてください'); return true; }
   return false;
+}
+// ===== サイネージごとの回数（Phase4 露出度資料・12/18 眞野さん） =====
+// admin/signage-stats/ の値を表にする。見られた回数（Web・アプリ）・お気に入り（今の数・期間中の追加/解除）・お問い合わせ数
+var _stat=null, _statSort={k:'views',desc:true};
+var STAT_COLS=[
+  {k:'name',l:'サイネージ'},{k:'area',l:'エリア'},
+  {k:'views',l:'見られた回数',n:1},{k:'views_web',l:'うち Web',n:1},{k:'views_app',l:'うちアプリ',n:1},
+  {k:'fav_now',l:'お気に入り（今）',n:1},{k:'fav_add',l:'追加',n:1},{k:'fav_remove',l:'解除',n:1},
+  {k:'inquiries',l:'お問い合わせ',n:1}
+];
+function _statDay(d){ return d.getFullYear()+'-'+('0'+(d.getMonth()+1)).slice(-2)+'-'+('0'+d.getDate()).slice(-2); }
+function openStatModal(){
+  if(!_srvToken()){ toast('⚠ 先に「☁ サーバー」に接続してください'); openSrvModal(); return; }
+  document.getElementById('stat-modal').style.display='flex';
+  var f=document.getElementById('stat-from'), t=document.getElementById('stat-to');
+  if(!t.value){ var now=new Date(); t.value=_statDay(now); f.value=_statDay(new Date(now.getTime()-29*864e5)); }
+  loadStats();
+}
+function closeStatModal(){ document.getElementById('stat-modal').style.display='none'; }
+function loadStats(){
+  var box=document.getElementById('stat-body'); box.textContent='読み込み中…'; document.getElementById('stat-sum').textContent='';
+  var q='?from='+encodeURIComponent(document.getElementById('stat-from').value)+'&to='+encodeURIComponent(document.getElementById('stat-to').value);
+  knApi('GET','/admin/signage-stats/'+q,undefined,_srvToken()).then(function(d){ _stat=d; renderStats(); })
+    .catch(function(e){ _stat=null; box.textContent='読み込めませんでした：'+_srvErr(e); });
+}
+function setStatSort(k){
+  _statSort=(_statSort.k===k)?{k:k,desc:!_statSort.desc}:{k:k,desc:STAT_COLS.some(function(c){return c.k===k&&c.n;})};
+  renderStats();
+}
+function _statRows(){
+  if(!_stat) return [];
+  var q=(document.getElementById('stat-q').value||'').trim().toLowerCase(), k=_statSort.k, dir=_statSort.desc?-1:1;
+  return _stat.rows.filter(function(r){ return !q||(String(r.name)+' '+String(r.area)).toLowerCase().indexOf(q)>=0; })
+    .sort(function(a,b){ var x=a[k],y=b[k]; if(typeof x==='string') return dir*x.localeCompare(y,'ja'); return dir*(x-y)||(b.views-a.views); });
+}
+function renderStats(){
+  if(!_stat) return;
+  var E=_inqEsc, t=_stat.totals;
+  document.getElementById('stat-sum').innerHTML=
+    (_stat.counting?'':'<div style="color:#fbbf24;margin-bottom:4px">⚠ このサーバーでは見られた回数を数えていません（VIEW_COUNTS が 0）</div>')+
+    E(_stat.from)+' 〜 '+E(_stat.to)+'　見られた回数 <b>'+t.views+'</b>（Web '+t.views_web+'・アプリ '+t.views_app+'）'+
+    '　お気に入り 今 <b>'+t.fav_now+'</b> 件（'+t.fav_members+' 人'+(t.fav_now_unknown?'・消えたサイネージに付いたもの '+t.fav_now_unknown+' 件':'')+'）・期間中 追加 '+t.fav_add+'／解除 '+t.fav_remove+
+    '　お問い合わせ <b>'+t.inquiries+'</b>'+(_stat.first_view_date?'<br><span style="color:#94a3b8">見られた回数の記録は '+E(_stat.first_view_date)+' から</span>':'');
+  var rows=_statRows();
+  var th=STAT_COLS.map(function(c){
+    var mark=_statSort.k===c.k?(_statSort.desc?' ▼':' ▲'):'';
+    return '<th onclick="setStatSort(\''+c.k+'\')" style="cursor:pointer;position:sticky;top:0;background:#0f172a;padding:6px;text-align:'+(c.n?'right':'left')+';white-space:nowrap;border-bottom:1px solid #334155">'+c.l+mark+'</th>';
+  }).join('');
+  var tr=rows.map(function(r){
+    return '<tr style="border-bottom:1px solid #1e293b">'+STAT_COLS.map(function(c){
+      var v=r[c.k];
+      if(c.k==='name') v=E(v)+(r.is_published?'':' <span style="color:#94a3b8">（非公開）</span>')+(r.source==='request'?' <span style="color:#fbbf24">他社</span>':'');
+      else v=c.n?String(v):E(v||'');
+      return '<td style="padding:5px 6px;text-align:'+(c.n?'right':'left')+'">'+v+'</td>';
+    }).join('')+'</tr>';
+  }).join('');
+  document.getElementById('stat-body').innerHTML=rows.length?'<table style="width:100%;border-collapse:collapse"><thead><tr>'+th+'</tr></thead><tbody>'+tr+'</tbody></table>':'<div class="iq-empty">該当するサイネージはありません</div>';
+}
+function exportStatCSV(){
+  var rows=_statRows(); if(!rows.length){ toast('エクスポートするデータがありません'); return; }
+  // 表計算ソフトで式として動かないよう、= + - @ で始まる文字の頭に ' を付ける
+  var cell=function(v){ v=String(v==null?'':v); if(/^[=+\-@]/.test(v)) v="'"+v; return '"'+v.replace(/"/g,'""')+'"'; };
+  var head=['ID','サイネージ','エリア','公開','他社','見られた回数','うちWeb','うちアプリ','お気に入り（今）','お気に入り追加','お気に入り解除','お問い合わせ'];
+  var out=[head.join(',')].concat(rows.map(function(r){
+    return [r.id,cell(r.name),cell(r.area),r.is_published?'公開':'非公開',r.source==='request'?'他社':'',r.views,r.views_web,r.views_app,r.fav_now,r.fav_add,r.fav_remove,r.inquiries].join(',');
+  }));
+  var blob=new Blob(['\uFEFF'+out.join('\n')],{type:'text/csv;charset=utf-8'});
+  var url=URL.createObjectURL(blob), a=document.createElement('a');
+  a.href=url; a.download='signage_stats_'+_stat.from+'_'+_stat.to+'.csv'; a.click(); URL.revokeObjectURL(url);
+  toast('CSVをエクスポートしました');
 }
 // ===== 掲載申請（社外から・11/19 AD MTG） =====
 // 会員が送った申請（admin/signage-requests/）を見て、承認（＝サイネージを作る）か見送り（理由つき）を決める。

@@ -1796,11 +1796,22 @@ window.onload=()=>{
 //   ・チャート（棒グラフ・円グラフ）と広告プラン表を setTimeout(60ms) で描画
 //   ・ログイン中ならメモ欄を表示、未ログインなら非表示
 //   ・フィルター・リスト・履歴パネルが開いていれば全て閉じてから開く
+// 見られた回数（Phase4・12/18）。詳細を開いたらサーバーに 1 回と伝える。同じ端末で同じサイネージを 30 分以内に開き直した分は送らない。失敗しても何もしない
+function _knCountView(id){
+  try{
+    const k='kn_viewed', now=Date.now(), m=JSON.parse(localStorage.getItem(k)||'{}');
+    if(m[id]&&now-m[id]<30*60*1000) return;
+    for(const x in m) if(now-m[x]>=30*60*1000) delete m[x];
+    m[id]=now; localStorage.setItem(k,JSON.stringify(m));
+  }catch(e){}
+  knApi('POST','/signages/'+id+'/view/',{from:'web'}).catch(()=>{});
+}
 function openDetail(id){
   if(fpOpen)closeFilter();
   _hideListTemp(); // 詳細を閉じたら一覧に戻れるよう、閉じずに隠す
   if(_histOpen)toggleHistPanel();
   const s=SG.find(x=>x.id===id);if(!s)return;cur=s;
+  _knCountView(s.id);
   $('dp-bc').textContent=[s.area,s.target].filter(Boolean).join(' / '); // ターゲットが空の拠点で「大阪府 /」と末尾に / が残らないように
   $('dp-nm').textContent=s.name;
   document.querySelectorAll('#detail-panel .dp-guide').forEach(g=>g.classList.toggle('large',_pinShape(s)==='large')); // 「広告掲載について」を大型用の文章に
