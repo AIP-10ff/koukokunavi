@@ -1684,7 +1684,28 @@ function _srvInqToView(r){
   return {id:r.id, ts:r.created_at, mode:'', category:'', tel:'',
     name:_inqEsc(r.name), company:_inqEsc(r.company||'（未記入）'), email:_inqEsc(r.email),
     signageName:_inqEsc(r.signage_name||(r.signage_id?'（ID '+r.signage_id+'）':'')),
-    message:_inqEsc(r.body), notifiedAt:r.notified_at, _srv:true};
+    message:_inqEsc(r.body), notifiedAt:r.notified_at, owner:r.owner||null, _srv:true};
+}
+// 他社サイネージ（掲載申請から載せたもの）の持ち主＝取り次ぎ先（12/18 眞野さん）。表示のときに無害化する
+function _inqOwnerHtml(o){
+  if(!o) return '';
+  var E=_inqEsc, tel=String(o.phone_number||''), telShow=tel.replace(/^\+81/,'0');
+  var row=function(l,v){ return '<div class="iq-detail-row"><span class="iq-detail-label">'+l+'</span><span class="iq-detail-val">'+v+'</span></div>'; };
+  return '<div class="iq-detail-section">' +
+    '<div class="iq-detail-head">🤝 このサイネージの掲載者（取り次ぎ先）</div>' +
+    '<div class="iq-detail-body">' +
+      row('会社名',E(o.company||'（未記入）')) +
+      row('ご担当',E(o.contact_name)) +
+      row('電話番号','<a href="tel:'+E(tel)+'" style="color:var(--org)">'+E(telShow)+'</a>') +
+      (o.email?row('メール','<a href="mailto:'+E(o.email)+'" style="color:var(--org)">'+E(o.email)+'</a>'):'') +
+      row('掲載申請','No.'+Number(o.request_id)+(o.reviewed_at?'（'+E(String(o.reviewed_at).slice(0,10))+' 承認）':'')+
+        '　<button onclick="openOwnerReq()" style="background:none;border:1px solid var(--org);color:var(--org);border-radius:4px;padding:2px 8px;font-size:11px;cursor:pointer">申請を開く</button>') +
+    '</div></div>';
+}
+function openOwnerReq(){
+  if(!_srvToken()){ toast('⚠ 先に「☁ サーバー」に接続してください'); openSrvModal(); return; }
+  document.getElementById('req-modal').style.display='flex';
+  setReqFilter('approved');
 }
 function _loadSrvInqs(){
   var t=_srvToken(); if(!t){ _srvInqs=null; return Promise.resolve(); }
@@ -1800,6 +1821,7 @@ function _renderInqDetail(q, container){
       (q.budget?'<div class="iq-detail-row"><span class="iq-detail-label">希望予算</span><span class="iq-detail-val">'+q.budget+'</span></div>':'') +
       (q.message?'<div class="iq-detail-row"><span class="iq-detail-label">メッセージ</span><span class="iq-detail-val" style="white-space:pre-wrap">'+q.message+'</span></div>':'') +
     '</div></div>';
+  html+=_inqOwnerHtml(q.owner);
   // 管理者メモ
   html+='<div class="iq-detail-section">' +
     '<div class="iq-detail-head">📝 管理者メモ</div>' +
