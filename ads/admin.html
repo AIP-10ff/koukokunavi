@@ -532,6 +532,8 @@ body{height:100vh;display:flex;flex-direction:column;overflow:hidden;background:
     <div style="display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin-bottom:8px;font-size:12px;color:#cbd5e1">
       期間 <input type="date" class="fi" id="stat-from" style="width:auto"> 〜 <input type="date" class="fi" id="stat-to" style="width:auto">
       <button class="hdr-btn" onclick="loadStats()">表示</button>
+      <button class="hdr-btn" onclick="setStatMonth(-1)" title="先月 1 か月を表示">先月</button>
+      <button class="hdr-btn" onclick="setStatMonth(0)" title="今月 1 日から今日までを表示">今月</button>
       <input class="fi" id="stat-q" placeholder="名前・エリアで絞り込み" oninput="renderStats()" style="flex:1;min-width:140px">
       <button class="hdr-btn" onclick="exportStatCSV()">⬇ CSV</button>
     </div>
@@ -2289,7 +2291,13 @@ function openStatModal(){
   if(!_srvToken()){ toast('⚠ 先に「☁ サーバー」に接続してください'); openSrvModal(); return; }
   document.getElementById('stat-modal').style.display='flex';
   var f=document.getElementById('stat-from'), t=document.getElementById('stat-to');
-  if(!t.value){ var now=new Date(); t.value=_statDay(now); f.value=_statDay(new Date(now.getTime()-29*864e5)); }
+  if(!t.value){ setStatMonth(-1); return; } // 初めて開いたときは先月 1 か月（露出度の資料の基本の期間・12/23 眞野さん）
+  loadStats();
+}
+// 先月（-1）・今月（0）の期間にして表示する。今月は今日まで
+function setStatMonth(k){
+  var now=new Date(), a=new Date(now.getFullYear(),now.getMonth()+k,1), b=k<0?new Date(now.getFullYear(),now.getMonth()+k+1,0):now;
+  document.getElementById('stat-from').value=_statDay(a); document.getElementById('stat-to').value=_statDay(b);
   loadStats();
 }
 function closeStatModal(){ document.getElementById('stat-modal').style.display='none'; }
@@ -2328,8 +2336,9 @@ function renderStats(){
       if(c.k==='name') v=E(v)+(r.is_published?'':' <span style="color:#94a3b8">（非公開）</span>')+(r.source==='request'?' <span style="color:#fbbf24">他社</span>':'');
       else v=c.n?String(v):E(v||'');
       return '<td style="padding:5px 6px;text-align:'+(c.n?'right':'left')+'">'+v+'</td>';
-    }).join('')+'</tr>';
+    }).join('')+'<td style="padding:3px 6px;text-align:center"><button class="hdr-btn" style="padding:2px 8px;font-size:11px" onclick="openExposureReport('+Number(r.id)+')" title="このサイネージの露出度の資料（A4 1 枚）を開く">🖨 資料</button></td></tr>';
   }).join('');
+  th+='<th style="position:sticky;top:0;background:#0f172a;padding:6px;border-bottom:1px solid #334155;white-space:nowrap">資料</th>';
   document.getElementById('stat-body').innerHTML=rows.length?'<table style="width:100%;border-collapse:collapse"><thead><tr>'+th+'</tr></thead><tbody>'+tr+'</tbody></table>':'<div class="iq-empty">該当するサイネージはありません</div>';
 }
 function exportStatCSV(){
@@ -2344,6 +2353,121 @@ function exportStatCSV(){
   var url=URL.createObjectURL(blob), a=document.createElement('a');
   a.href=url; a.download='signage_stats_'+_stat.from+'_'+_stat.to+'.csv'; a.click(); URL.revokeObjectURL(url);
   toast('CSVをエクスポートしました');
+}
+// ===== 露出度の資料（1 サイネージ A4 1 枚・Phase4・12/23 眞野さん） =====
+// 「📈 回数」で選んだ期間のまま、そのサイネージの数字と推移を印刷用の別タブに出す。営業さんが PDF にして掲載者に渡す。
+// サーバーは変えない：推移は admin/signage-stats/ を区切りごとに呼んで作る（31 日以内は日ごと・217 日以内は 7 日ごと・それより長いと月ごと）。
+// エリア平均との比較は載せない（数字の少ないサイネージが見劣りするため・12/23 眞野さん）
+var RPT_MAX_BARS=31, RPT_PARALLEL=4;
+function _rptDate(s){ var p=String(s).split('-'); return new Date(+p[0],+p[1]-1,+p[2]); }
+function _rptMD(d){ return (d.getMonth()+1)+'/'+d.getDate(); }
+function _rptJP(s){ var d=_rptDate(s); return d.getFullYear()+'年'+(d.getMonth()+1)+'月'+d.getDate()+'日'; }
+// 期間を棒グラフの区切りに分ける。区切りが多すぎるときは null（グラフを出さない）
+function _rptBuckets(from,to){
+  var a=_rptDate(from), b=_rptDate(to), days=Math.round((b-a)/864e5)+1, out=[], d, e;
+  if(days<=RPT_MAX_BARS){
+    for(d=new Date(a);d<=b;d.setDate(d.getDate()+1)) out.push({from:_statDay(d),to:_statDay(d),label:_rptMD(d)});
+    return {unit:'日ごと',list:out};
+  }
+  if(days<=RPT_MAX_BARS*7){
+    for(d=new Date(a);d<=b;d.setDate(d.getDate()+7)){
+      e=new Date(d); e.setDate(e.getDate()+6); if(e>b) e=new Date(b);
+      out.push({from:_statDay(d),to:_statDay(e),label:_rptMD(d)+'〜'});
+    }
+    return {unit:'7 日ごと',list:out};
+  }
+  for(d=new Date(a);d<=b;d=new Date(d.getFullYear(),d.getMonth()+1,1)){
+    e=new Date(d.getFullYear(),d.getMonth()+1,0); if(e>b) e=new Date(b);
+    out.push({from:_statDay(d),to:_statDay(e),label:(d.getMonth()+1)+'月'});
+  }
+  return out.length<=RPT_MAX_BARS?{unit:'月ごと',list:out}:null;
+}
+// 区切りごとに API を呼び、そのサイネージの見られた回数を並べる（同時に RPT_PARALLEL 本まで）
+function _rptSeries(id,buckets){
+  var res=new Array(buckets.length), i=0;
+  function next(){
+    if(i>=buckets.length) return Promise.resolve();
+    var k=i++, b=buckets[k];
+    return knApi('GET','/admin/signage-stats/?from='+b.from+'&to='+b.to,undefined,_srvToken()).then(function(d){
+      var r=(d.rows||[]).filter(function(x){ return x.id===id; })[0];
+      res[k]=r?r.views:0;
+    }).then(next);
+  }
+  var workers=[]; for(var w=0;w<RPT_PARALLEL;w++) workers.push(next());
+  return Promise.all(workers).then(function(){ return res; });
+}
+// 棒グラフ（SVG）。目盛りは 0・半分・最大の 3 本、ラベルは多いときは間引く
+function _rptChart(buckets,vals){
+  var W=640,H=200,L=36,R=8,T=12,B=28,pw=W-L-R,ph=H-T-B,n=vals.length;
+  var max=Math.max.apply(null,vals.concat([0]));
+  if(!max) return '<div class="empty">この期間は、まだ見られた回数の記録がありません。</div>';
+  var top=max<=4?4:Math.ceil(max/4)*4, step=pw/n, bw=Math.max(2,Math.min(28,step*0.7)), every=Math.ceil(n/10), s='';
+  [0,top/2,top].forEach(function(v){
+    var y=T+ph-ph*v/top;
+    s+='<line x1="'+L+'" x2="'+(W-R)+'" y1="'+y+'" y2="'+y+'" stroke="#e2e8f0"/><text x="'+(L-6)+'" y="'+(y+4)+'" text-anchor="end" class="ax">'+v+'</text>';
+  });
+  vals.forEach(function(v,k){
+    var h=ph*v/top, x=L+step*k+(step-bw)/2;
+    if(v) s+='<rect x="'+x.toFixed(1)+'" y="'+(T+ph-h).toFixed(1)+'" width="'+bw.toFixed(1)+'" height="'+h.toFixed(1)+'" rx="2" fill="#2563eb"><title>'+_inqEsc(buckets[k].label)+'：'+v+' 回</title></rect>';
+    if(k%every===0) s+='<text x="'+(L+step*k+step/2).toFixed(1)+'" y="'+(H-8)+'" text-anchor="middle" class="ax">'+_inqEsc(buckets[k].label)+'</text>';
+  });
+  return '<svg viewBox="0 0 '+W+' '+H+'" role="img" aria-label="見られた回数の推移">'+s+'</svg>';
+}
+function _rptHtml(o){
+  var E=_inqEsc, r=o.row, s=o.sg||{}, st=o.stat;
+  var meta=[s.addr,s.size,s.type].filter(Boolean).map(E).join('　／　');
+  var late=st.first_view_date&&st.first_view_date>st.from;
+  var notes=[
+    '見られた回数：広告ナビ（Web・スマートフォンアプリ）で、このサイネージの詳細が開かれた回数です。同じ端末で 30 分以内に開き直したもの、検索エンジンなどの自動巡回は数えていません。どなたが見たかは記録していません。',
+    'お気に入り：広告ナビの会員が、このサイネージをお気に入りに登録している数です（資料の作成日時点）。期間中に追加・解除された回数も載せています。',
+    'お問い合わせ：期間中に広告ナビから届いた、このサイネージへの広告のお問い合わせの数です。'
+  ];
+  if(st.first_view_date) notes.push('見られた回数は '+E(_rptJP(st.first_view_date))+' から記録しています。'+(late?'それより前の日は 0 回として表示しています。':''));
+  var warn=st.counting?'':'<div class="warn">⚠ このサーバーでは見られた回数を数えていません（VIEW_COUNTS が 0）。お渡しする前に確認してください。</div>';
+  return '<!DOCTYPE html><html lang="ja"><head><meta charset="utf-8"><title>掲載レポート_'+E(r.name)+'_'+E(st.from)+'_'+E(st.to)+'</title><style>'+
+    '@page{size:A4;margin:14mm}*{box-sizing:border-box}body{margin:0;background:#f1f5f9;color:#1e293b;font-family:"Hiragino Sans","Yu Gothic UI","Meiryo",sans-serif;font-size:13px;line-height:1.7}'+
+    '.tools{max-width:182mm;margin:12px auto;display:flex;gap:8px;align-items:center;font-size:12px;color:#475569}.tools button{padding:6px 14px;border:0;border-radius:6px;background:#2563eb;color:#fff;font-size:13px;cursor:pointer}'+
+    '.warn{max-width:182mm;margin:0 auto 10px;padding:8px 12px;background:#fef3c7;color:#92400e;border-radius:6px;font-size:12px}'+
+    '.sheet{max-width:182mm;margin:0 auto 24px;background:#fff;padding:12mm 12mm 10mm;box-shadow:0 1px 4px rgba(15,23,42,.12)}'+
+    '.brand{font-size:12px;color:#2563eb;font-weight:700;letter-spacing:.08em}h1{font-size:22px;margin:2px 0 4px;line-height:1.4}.meta{font-size:12px;color:#64748b}'+
+    '.period{display:flex;justify-content:space-between;margin:10px 0 16px;padding:8px 12px;background:#f8fafc;border-radius:6px;font-size:13px}'+
+    '.kpis{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-bottom:14px}.kpi{border:1px solid #e2e8f0;border-radius:8px;padding:12px;text-align:center}'+
+    '.kpi .l{font-size:12px;color:#475569;font-weight:700}.kpi .v{font-size:36px;font-weight:700;line-height:1.3;color:#0f172a}.kpi .v small{font-size:14px;margin-left:2px;color:#475569}.kpi .s{font-size:11px;color:#64748b}'+
+    'h2{font-size:14px;margin:14px 0 6px;padding-left:8px;border-left:4px solid #2563eb}svg{width:100%;height:auto;display:block}.ax{font-size:11px;fill:#64748b}'+
+    '.empty{padding:28px 0;text-align:center;color:#64748b;background:#f8fafc;border-radius:6px}'+
+    '.msg{margin-top:14px;padding:10px 14px;background:#eff6ff;border-radius:8px;font-size:13px}.notes{margin:12px 0 0;padding-left:18px;font-size:10.5px;color:#64748b;line-height:1.6}'+
+    '.foot{margin-top:12px;padding-top:8px;border-top:1px solid #e2e8f0;display:flex;justify-content:space-between;font-size:11px;color:#64748b}'+
+    '@media print{body{background:#fff}.tools,.warn{display:none}.sheet{box-shadow:none;margin:0;padding:0;max-width:none}}'+
+    '</style></head><body>'+
+    '<div class="tools"><button onclick="print()">🖨 印刷・PDF に保存</button>印刷の画面で「送信先」を「PDF に保存」にすると PDF になります。</div>'+warn+
+    '<div class="sheet">'+
+      '<div class="brand">広告ナビ　掲載レポート</div><h1>'+E(r.name)+'</h1>'+(meta?'<div class="meta">'+meta+'</div>':'')+
+      '<div class="period"><span>集計期間：<b>'+E(_rptJP(st.from))+' 〜 '+E(_rptJP(st.to))+'</b></span><span>作成日：'+E(_rptJP(_statDay(new Date())))+'</span></div>'+
+      '<div class="kpis">'+
+        '<div class="kpi"><div class="l">見られた回数</div><div class="v">'+r.views+'<small>回</small></div><div class="s">Web '+r.views_web+' 回・アプリ '+r.views_app+' 回</div></div>'+
+        '<div class="kpi"><div class="l">お気に入り登録</div><div class="v">'+r.fav_now+'<small>件</small></div><div class="s">期間中 追加 '+r.fav_add+'・解除 '+r.fav_remove+'</div></div>'+
+        '<div class="kpi"><div class="l">お問い合わせ</div><div class="v">'+r.inquiries+'<small>件</small></div><div class="s">期間中に届いた数</div></div>'+
+      '</div>'+
+      '<h2>見られた回数の推移（'+E(o.unit)+'）</h2>'+o.chart+
+      '<div class="msg">広告ナビに掲載いただき、ありがとうございます。広告を出したい方は、広告ナビの地図や絞り込みからサイネージを探し、詳細を見て比べています。この資料は、その中でこのサイネージがどれだけ見られたかをまとめたものです。</div>'+
+      '<ol class="notes">'+notes.map(function(t){ return '<li>'+t+'</li>'; }).join('')+'</ol>'+
+      '<div class="foot"><span>広告ナビ　https://app.signage-ad.com</span><span>テンフィールズファクトリー</span></div>'+
+    '</div></body></html>';
+}
+function openExposureReport(id){
+  if(!_stat){ toast('先に期間を選んで「表示」を押してください'); return; }
+  var r=_stat.rows.filter(function(x){ return x.id===id; })[0]; if(!r) return;
+  var w=window.open('','_blank'); // 押した直後に開く（後から開くとポップアップとして止められるため）
+  if(!w){ toast('⚠ 新しいタブを開けませんでした。ポップアップを許可してください'); return; }
+  w.document.write('<p style="font-family:sans-serif;padding:24px;color:#475569">資料を作っています…</p>');
+  var st=_stat, bk=_rptBuckets(st.from,st.to);
+  var sg=SG.filter(function(s){ return String(s.id)===String(id); })[0];
+  (bk?_rptSeries(id,bk.list):Promise.resolve(null)).then(function(vals){
+    var chart=bk?_rptChart(bk.list,vals):'<div class="empty">期間が長すぎるため、推移のグラフは省略しています（31 か月以内にしてください）。</div>';
+    w.document.open(); w.document.write(_rptHtml({row:r,sg:sg,stat:st,unit:bk?bk.unit:'',chart:chart})); w.document.close();
+  }).catch(function(e){
+    w.document.open(); w.document.write('<p style="font-family:sans-serif;padding:24px;color:#b91c1c">読み込めませんでした：'+_inqEsc(_srvErr(e))+'</p>'); w.document.close();
+  });
 }
 // ===== 掲載申請（社外から・11/19 AD MTG） =====
 // 会員が送った申請（admin/signage-requests/）を見て、承認（＝サイネージを作る）か見送り（理由つき）を決める。
